@@ -4,6 +4,15 @@ SHELL := /bin/bash
 # Local path overrides — copy config.mk.example to config.mk and edit.
 -include config.mk
 
+# Under sudo, HOME is /root: use the home of the user who called sudo, here and
+# in every sub-make (cspice, StereoPipeline, GRASS source, toolboxes).
+ifneq ($(SUDO_USER),)
+  USER_HOME := $(shell getent passwd $(SUDO_USER) | cut -d: -f6)
+  ifneq ($(USER_HOME),)
+    export HOME := $(USER_HOME)
+  endif
+endif
+
 # Point at the GRASS GIS source tree.
 # Override in config.mk or on the command line: make MODULE_TOPDIR=/path/to/grass
 MODULE_TOPDIR ?= $(HOME)/dev/grass
@@ -111,7 +120,8 @@ install:
 	    fi; \
 	    install -m 0644 $$f "$$dest"; \
 	    echo "  Installed $$f → $$dest"; \
-	done
+	done; \
+	if [ -n "$(SUDO_USER)" ]; then chown -R "$(SUDO_USER):" "$$TBDIR"; fi
 	@echo "=== Installed to $(INST_DIR) ==="
 
 # ── Debian package build ──────────────────────────────────────────────────────
